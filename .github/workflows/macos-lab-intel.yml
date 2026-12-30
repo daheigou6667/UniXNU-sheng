@@ -217,6 +217,29 @@ jobs:
           p.write_text(s)
           print('extra-user support added')
           PY
+      - name: Pin the locked FreeBSD source
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          root = Path('device/drivers/Ath12kWifi')
+          source = json.loads((root / 'tools/source-lock.json').read_text())['freebsd']
+          dest = root / 'deps' / 'freebsd'
+          commit = source['commit']
+          if not (dest / '.git').exists():
+              dest.mkdir(parents=True, exist_ok=True)
+              subprocess.run(['git', 'init', '-q', str(dest)], check=True)
+              subprocess.run(['git', '-C', str(dest), 'remote', 'add', 'origin', source['url']], check=True)
+          else:
+              subprocess.run(['git', '-C', str(dest), 'remote', 'set-url', 'origin', source['url']], check=False)
+          subprocess.run(['git', '-C', str(dest), 'fetch', '--depth', '1', '--filter=blob:none', 'origin', commit], check=True)
+          subprocess.run(['git', '-C', str(dest), 'sparse-checkout', 'init', '--cone'], check=True)
+          subprocess.run(['git', '-C', str(dest), 'checkout', '--detach', 'FETCH_HEAD'], check=True)
+          actual = subprocess.check_output(['git', '-C', str(dest), 'rev-parse', 'HEAD'], text=True).strip()
+          if actual != commit:
+              raise SystemExit(f'freebsd source is {actual}, expected {commit}')
+          print(f'freebsd source pinned to {commit}')
+          PY
       - name: Prepare installation
         working-directory: UniXNU
         run: |
