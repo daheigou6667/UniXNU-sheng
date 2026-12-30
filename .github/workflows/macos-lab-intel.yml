@@ -1,3 +1,4 @@
+# The FreeBSD LinuxKPI source pin is enforced before Prepare installation by the Ath12kWifi source lock.
 name: sheng macOS lab intel
 
 on:
