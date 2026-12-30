@@ -136,6 +136,16 @@ jobs:
           brew install --force-bottle dtc bison unifdef
           brew install --force-bottle llvm@22 lld@22
           brew install mtools glslang shaderc spirv-tools blacktop/tap/ipsw
+          # Several image scripts expect the unversioned Homebrew llvm/lld opt paths.
+          for pair in "llvm@22:llvm" "lld@22:lld"; do
+            src="$(brew --prefix "${pair%%:*}")"
+            dst="$(brew --prefix)/opt/${pair##*:}"
+            if [ -d "$dst" ] && [ ! -L "$dst" ]; then
+              echo "unexpected existing directory at $dst" >&2
+              exit 1
+            fi
+            ln -sfn "$src" "$dst"
+          done
           {
             echo "$HOME/.cargo/bin"
             echo "$(brew --prefix)/opt/bison/bin"
